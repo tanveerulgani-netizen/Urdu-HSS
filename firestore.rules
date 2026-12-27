@@ -1,0 +1,276 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helpers
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidTs(ts) { return ts is timestamp && ts <= request.time; }
+    function reqStr(d, k, lo, hi) {
+      return k in d && d[k] is string && d[k].size() >= lo && d[k].size() <= hi;
+    }
+    function optStr(d, k, hi) {
+      return !(k in d) || (d[k] is string && d[k].size() <= hi);
+    }
+    function optStrOrList(d, k, hs, hl) {
+      return !(k in d) || (d[k] is string && d[k].size() <= hs) || (d[k] is list && d[k].size() <= hl);
+    }
+    function intIn(d, k, lo, hi) {
+      return k in d && d[k] is int && d[k] >= lo && d[k] <= hi;
+    }
+    function numIn(d, k, lo, hi) {
+      return k in d && d[k] is number && d[k] >= lo && d[k] <= hi;
+    }
+    function hasAuditCreate(d) {
+      return reqStr(d, 'createdBy', 1, 128) && d.createdBy == request.auth.uid &&
+        isValidTs(d.createdAt) && isValidTs(d.updatedAt);
+    }
+    function hasAuditUpdate(d, p) {
+      return reqStr(d, 'createdBy', 1, 128) && d.createdBy == p.createdBy &&
+        d.createdAt == p.createdAt && isValidTs(d.createdAt) && isValidTs(d.updatedAt);
+    }
+    function hasKeys(req, allowed) {
+      return incoming().keys().hasAll(req) && incoming().keys().hasOnly(allowed);
+    }
+    function updKeys(allowed) {
+      return incoming().diff(existing()).affectedKeys().hasOnly(allowed);
+    }
+    function courseExists(cid) {
+      return exists(/databases/$(database)/documents/courses/$(cid));
+    }
+    function adminPath(uid) { return /databases/$(database)/documents/admins/$(uid); }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hasAdminRole(d) {
+      return 'role' in d && d.role is string && d.role.lower() == 'admin';
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == 'RUxxeqT9NmOzUdRJTvzuwtAeTPC2' ||
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'tanveerulgani@urduhss.local') ||
+        (exists(userPath(request.auth.uid)) && hasAdminRole(get(userPath(request.auth.uid)).data)) ||
+        exists(adminPath(request.auth.uid))
+      );
+    }
+    function isOwnTeacherProfileId(profileId) {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string && (
+          request.auth.token.email.lower() == profileId.lower() + '@urduhss.local' ||
+          (request.auth.token.email.lower().matches('^[^@]+@[^@]+$') &&
+            request.auth.token.email.lower().split('@')[0] == profileId.lower())
+        );
+    }
+
+    // Entity validators
+    function isValidCourse(d) {
+      return reqStr(d, 'name', 1, 100) && reqStr(d, 'code', 1, 24) &&
+        optStr(d, 'teacher', 100) && optStr(d, 'room', 80) &&
+        numIn(d, 'credits', 0, 20) && numIn(d, 'targetGrade', 0, 100) && d.colorHex is int;
+    }
+    function isValidHomework(d) {
+      return reqStr(d, 'courseId', 1, 128) && isValidId(d.courseId) &&
+        reqStr(d, 'title', 1, 160) && optStr(d, 'notes', 2000) &&
+        intIn(d, 'dueDateEpochDay', 0, 100000) && intIn(d, 'dueTimeMinutes', 0, 1439) &&
+        d.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+        d.type in ['HOMEWORK', 'QUIZ', 'PROJECT', 'EXAM'] && d.completed is bool;
+    }
+    function isValidGrade(d) {
+      return reqStr(d, 'courseId', 1, 128) && isValidId(d.courseId) &&
+        reqStr(d, 'title', 1, 160) &&
+        d.category in ['EXAM', 'QUIZ', 'HOMEWORK', 'PROJECT', 'LAB', 'PARTICIPATION'] &&
+        numIn(d, 'scoreEarned', 0, 10000) &&
+        d.scoreTotal is number && d.scoreTotal > 0 && d.scoreTotal <= 10000 &&
+        numIn(d, 'weight', 0, 100) && intIn(d, 'dateEpochDay', 0, 100000);
+    }
+    function isValidScheduleEntry(d) {
+      return reqStr(d, 'courseId', 1, 128) && isValidId(d.courseId) &&
+        intIn(d, 'dayOfWeek', 1, 7) && intIn(d, 'startMinutes', 0, 1439) &&
+        d.endMinutes is int && d.endMinutes > d.startMinutes && d.endMinutes <= 1439 &&
+        optStr(d, 'room', 80) && optStr(d, 'subject', 100) && optStr(d, 'period', 24) &&
+        optStr(d, 'className', 60) && optStr(d, 'section', 60) &&
+        optStr(d, 'teacherName', 120) && optStr(d, 'teacherId', 80);
+    }
+    function isValidDirectoryPerson(d) {
+      return reqStr(d, 'name', 1, 120) && d.roleType in ['STAFF', 'STUDENT'] &&
+        optStr(d, 'designationOrClass', 100) && optStr(d, 'identifier', 40) &&
+        optStr(d, 'subjectOrSection', 100) && optStr(d, 'contact', 120) &&
+        optStr(d, 'phone', 32) && optStr(d, 'mobile', 32) &&
+        (!('archived' in d) || d.archived is bool) &&
+        optStr(d, 'className', 60) && optStr(d, 'section', 60) &&
+        optStr(d, 'rollNumber', 40) && optStr(d, 'admissionNumber', 40) &&
+        optStr(d, 'fatherName', 120) && optStr(d, 'motherName', 120) &&
+        optStr(d, 'samagraId', 40) && optStr(d, 'apaarId', 40) &&
+        optStr(d, 'resultSummary', 160) &&
+        (!('subjectResults' in d) || (d.subjectResults is list && d.subjectResults.size() <= 30));
+    }
+    function isValidSchoolEvent(d) {
+      return reqStr(d, 'title', 1, 160) && optStr(d, 'description', 2000) &&
+        d.category in ['EVENT', 'EXAM', 'HOLIDAY', 'MEETING', 'NOTICE'] &&
+        intIn(d, 'dateEpochDay', 0, 100000) && intIn(d, 'timeMinutes', 0, 1439) &&
+        optStr(d, 'location', 120);
+    }
+    function isValidProxyNotice(d) {
+      return intIn(d, 'dateEpochDay', 0, 100000) &&
+        d.periodRoman in ['I', 'II', 'III', 'IV', 'V', 'VI'] &&
+        reqStr(d, 'absentTeacher', 1, 120) && reqStr(d, 'substituteTeacher', 1, 120) &&
+        reqStr(d, 'classSectionSubject', 1, 160) && optStr(d, 'note', 500);
+    }
+    function isValidTeacherProfile(d) {
+      return (!('name' in d) || (d.name is string && d.name.size() <= 120)) &&
+        (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 120)) &&
+        (!('fullName' in d) || (d.fullName is string && d.fullName.size() <= 120)) &&
+        (!('designation' in d) || (d.designation is string && d.designation.size() <= 120)) &&
+        (!('panel' in d) || (d.panel is string && d.panel.size() <= 100)) &&
+        (!('phone' in d) || (d.phone is string && d.phone.size() <= 32)) &&
+        (!('mobile' in d) || (d.mobile is string && d.mobile.size() <= 32)) &&
+        optStrOrList(d, 'subjectsTaught', 240, 20) &&
+        optStrOrList(d, 'subjects', 240, 20) &&
+        (!('subject' in d) || (d.subject is string && d.subject.size() <= 240)) &&
+        (!('welcomeText' in d) || (d.welcomeText is string && d.welcomeText.size() <= 300)) &&
+        (!('welcomeMessage' in d) || (d.welcomeMessage is string && d.welcomeMessage.size() <= 300)) &&
+        (!('userId' in d) || (d.userId is string && d.userId.size() <= 80)) &&
+        (!('email' in d) || (d.email is string && d.email.size() <= 160)) &&
+        (!('fcmTokens' in d) || (d.fcmTokens is list && d.fcmTokens.size() <= 20)) &&
+        (!('fcmUpdatedAt' in d) || isValidTs(d.fcmUpdatedAt)) &&
+        (!('createdBy' in d) || (d.createdBy is string && d.createdBy.size() <= 128)) &&
+        (!('createdAt' in d) || isValidTs(d.createdAt)) &&
+        (!('updatedAt' in d) || isValidTs(d.updatedAt));
+    }
+    function isValidNotificationQueueItem(d) {
+      return reqStr(d, 'title', 1, 160) && reqStr(d, 'body', 1, 500) &&
+        optStr(d, 'topic', 64) && d.type in ['PROXY_NOTICE', 'TEST', 'ANNOUNCEMENT'] &&
+        optStr(d, 'noticeId', 128) && optStr(d, 'periodRoman', 24) &&
+        d.status in ['PENDING', 'SENT', 'FAILED'];
+    }
+
+    // /users and /admins: client writes strictly denied
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['name', 'code', 'credits', 'targetGrade', 'colorHex', 'createdBy', 'createdAt', 'updatedAt'],
+          ['name', 'code', 'teacher', 'room', 'credits', 'targetGrade', 'colorHex', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['name', 'code', 'teacher', 'room', 'credits', 'targetGrade', 'colorHex', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /homeworks/{homeworkId} {
+      allow get: if isSignedIn() && isValidId(homeworkId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(homeworkId) && isValidHomework(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['courseId', 'title', 'dueDateEpochDay', 'dueTimeMinutes', 'priority', 'type', 'completed', 'createdBy', 'createdAt', 'updatedAt'],
+          ['courseId', 'title', 'notes', 'dueDateEpochDay', 'dueTimeMinutes', 'priority', 'type', 'completed', 'createdBy', 'createdAt', 'updatedAt']) &&
+        courseExists(incoming().courseId);
+      allow update: if isAdmin() && isValidId(homeworkId) && isValidHomework(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        (updKeys(['completed', 'updatedAt']) ||
+          (updKeys(['courseId', 'title', 'notes', 'dueDateEpochDay', 'dueTimeMinutes', 'priority', 'type', 'completed', 'updatedAt']) &&
+            courseExists(incoming().courseId)));
+      allow delete: if isAdmin() && isValidId(homeworkId);
+    }
+
+    match /grades/{gradeId} {
+      allow get: if isSignedIn() && isValidId(gradeId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(gradeId) && isValidGrade(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['courseId', 'title', 'category', 'scoreEarned', 'scoreTotal', 'weight', 'dateEpochDay', 'createdBy', 'createdAt', 'updatedAt'],
+          ['courseId', 'title', 'category', 'scoreEarned', 'scoreTotal', 'weight', 'dateEpochDay', 'createdBy', 'createdAt', 'updatedAt']) &&
+        courseExists(incoming().courseId);
+      allow update: if isAdmin() && isValidId(gradeId) && isValidGrade(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['courseId', 'title', 'category', 'scoreEarned', 'scoreTotal', 'weight', 'dateEpochDay', 'updatedAt']) &&
+        courseExists(incoming().courseId);
+      allow delete: if isAdmin() && isValidId(gradeId);
+    }
+
+    match /schedule_entries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(entryId) && isValidScheduleEntry(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['courseId', 'dayOfWeek', 'startMinutes', 'endMinutes', 'createdBy', 'createdAt', 'updatedAt'],
+          ['courseId', 'dayOfWeek', 'startMinutes', 'endMinutes', 'room', 'subject', 'period', 'className', 'section', 'teacherName', 'teacherId', 'createdBy', 'createdAt', 'updatedAt']) &&
+        courseExists(incoming().courseId);
+      allow update: if isAdmin() && isValidId(entryId) && isValidScheduleEntry(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['courseId', 'dayOfWeek', 'startMinutes', 'endMinutes', 'room', 'subject', 'period', 'className', 'section', 'teacherName', 'teacherId', 'updatedAt']) &&
+        courseExists(incoming().courseId);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    match /directory_people/{personId} {
+      allow get: if isSignedIn() && isValidId(personId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(personId) && isValidDirectoryPerson(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['name', 'roleType', 'createdBy', 'createdAt', 'updatedAt'],
+          ['name', 'roleType', 'designationOrClass', 'identifier', 'subjectOrSection', 'contact', 'phone', 'mobile', 'archived', 'className', 'section', 'rollNumber', 'admissionNumber', 'fatherName', 'motherName', 'samagraId', 'apaarId', 'resultSummary', 'subjectResults', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(personId) && isValidDirectoryPerson(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['name', 'roleType', 'designationOrClass', 'identifier', 'subjectOrSection', 'contact', 'phone', 'mobile', 'archived', 'className', 'section', 'rollNumber', 'admissionNumber', 'fatherName', 'motherName', 'samagraId', 'apaarId', 'resultSummary', 'subjectResults', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(personId);
+    }
+
+    match /school_events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(eventId) && isValidSchoolEvent(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['title', 'category', 'dateEpochDay', 'timeMinutes', 'createdBy', 'createdAt', 'updatedAt'],
+          ['title', 'description', 'category', 'dateEpochDay', 'timeMinutes', 'location', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(eventId) && isValidSchoolEvent(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['title', 'description', 'category', 'dateEpochDay', 'timeMinutes', 'location', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /proxy_notices/{noticeId} {
+      allow get: if isSignedIn() && isValidId(noticeId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(noticeId) && isValidProxyNotice(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['dateEpochDay', 'periodRoman', 'absentTeacher', 'substituteTeacher', 'classSectionSubject', 'createdBy', 'createdAt', 'updatedAt'],
+          ['dateEpochDay', 'periodRoman', 'absentTeacher', 'substituteTeacher', 'classSectionSubject', 'note', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(noticeId) && isValidProxyNotice(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['dateEpochDay', 'periodRoman', 'absentTeacher', 'substituteTeacher', 'classSectionSubject', 'note', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(noticeId);
+    }
+
+    // Validator factored outside || to avoid Firestore's 1000-expression evaluation limit
+    match /teacher_profiles/{profileId} {
+      allow get: if isSignedIn() && isValidId(profileId);
+      allow list: if isAdmin();
+      allow create: if isValidId(profileId) && isValidTeacherProfile(incoming()) && (
+        (isAdmin() && incoming().keys().hasOnly(['name', 'displayName', 'fullName', 'designation', 'panel', 'phone', 'mobile', 'subjectsTaught', 'subjects', 'subject', 'welcomeText', 'welcomeMessage', 'userId', 'email', 'fcmTokens', 'fcmUpdatedAt', 'createdBy', 'createdAt', 'updatedAt'])) ||
+        (isOwnTeacherProfileId(profileId) && hasKeys(['fcmTokens', 'fcmUpdatedAt'], ['fcmTokens', 'fcmUpdatedAt']))
+      );
+      allow update: if isValidId(profileId) && isValidTeacherProfile(incoming()) && (
+        (isAdmin() && updKeys(['name', 'displayName', 'fullName', 'designation', 'panel', 'phone', 'mobile', 'subjectsTaught', 'subjects', 'subject', 'welcomeText', 'welcomeMessage', 'userId', 'email', 'fcmTokens', 'fcmUpdatedAt', 'updatedAt'])) ||
+        (isOwnTeacherProfileId(profileId) && updKeys(['fcmTokens', 'fcmUpdatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(profileId);
+    }
+
+    match /notification_queue/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotificationQueueItem(incoming()) && hasAuditCreate(incoming()) &&
+        hasKeys(['title', 'body', 'type', 'status', 'createdBy', 'createdAt', 'updatedAt'],
+          ['title', 'body', 'topic', 'type', 'noticeId', 'periodRoman', 'status', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(notificationId) && isValidNotificationQueueItem(incoming()) && hasAuditUpdate(incoming(), existing()) &&
+        updKeys(['title', 'body', 'topic', 'type', 'noticeId', 'periodRoman', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+  }
+}

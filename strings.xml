@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Govt Urdu HSS</string>
+    <string name="school_full_name">Govt. Urdu Higher Secondary School</string>
+    <string name="school_tagline">Academic Portal</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_timetable">Timetable</string>
+    <string name="nav_directory">Staff &amp; Student</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_homework">Homework</string>
+    <string name="nav_schedule">Schedule</string>
+    <string name="nav_grades">Grades</string>
+    <string name="action_logout">Logout</string>
+    <string name="action_manage_courses">Manage subjects</string>
+    <string name="action_account_access">Account and role</string>
+    <string name="action_add_course">Add subject</string>
+    <string name="action_add_homework">Add homework</string>
+    <string name="action_add_grade">Log grade</string>
+    <string name="action_add_class">Add class</string>
+    <string name="action_load_sample">Load sample term</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_back">Back</string>
+    <string name="desc_hero_banner">Govt. Urdu Higher Secondary School royal navy and gold geometric banner</string>
+    <string name="desc_school_crest">Govt. Urdu Higher Secondary School open book crest emblem</string>
+    <string name="desc_empty_desk">Stack of classic navy, gold, and maroon textbooks beside a brass fountain pen</string>
+    <string name="shared_sync_notice">Synced in real time for all school accounts. Only the configured Admin ID can add, edit, or delete records.</string>
+    <string name="notification_channel_name">Notice Board &amp; Alerts</string>
+    <string name="notification_channel_desc">Live substitute notices and school announcements for staff</string>
+    <string name="reminder_channel_name">Daily Reminders &amp; Period Bells</string>
+    <string name="reminder_channel_desc">Daily 10:20 AM &amp; 4:20 PM IST reminders and Period I–VI start alerts</string>
+    <string name="action_test_notification">Test Notification</string>
+</resources>

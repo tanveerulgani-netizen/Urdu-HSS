@@ -1,0 +1,6 @@
+{
+  "name": "Govt Urdu HSS",
+  "description": "School portal for Govt. Urdu Higher Secondary School to track homework, grades, and class schedules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

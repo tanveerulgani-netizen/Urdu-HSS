@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Role configuration document managed in Firebase Console at /users/{uid}. Set role to 'admin' for write/edit/delete permissions.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin", "viewer"],
+          "description": "Workspace role; 'admin' grants write permissions."
+        }
+      },
+      "required": ["role"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker document created in Firebase Console at /admins/{uid} to grant Admin write permissions to that Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Optional label indicating the assigned Admin account."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional administrator note."
+        }
+      }
+    },
+    "Course": {
+      "title": "Course",
+      "description": "A shared school subject visible to all signed-in users and editable only by configured Admin IDs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "teacher": { "type": "string" },
+        "room": { "type": "string" },
+        "credits": { "type": "number" },
+        "targetGrade": { "type": "number" },
+        "colorHex": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "credits", "targetGrade", "colorHex", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Homework": {
+      "title": "Homework",
+      "description": "A shared assignment, quiz, project, or exam linked to a course.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "dueDateEpochDay": { "type": "integer" },
+        "dueTimeMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "type": { "type": "string", "enum": ["HOMEWORK", "QUIZ", "PROJECT", "EXAM"] },
+        "completed": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "title", "dueDateEpochDay", "dueTimeMinutes", "priority", "type", "completed", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Grade": {
+      "title": "Grade",
+      "description": "A shared graded assessment linked to a course.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["EXAM", "QUIZ", "HOMEWORK", "PROJECT", "LAB", "PARTICIPATION"] },
+        "scoreEarned": { "type": "number" },
+        "scoreTotal": { "type": "number" },
+        "weight": { "type": "number" },
+        "dateEpochDay": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "title", "category", "scoreEarned", "scoreTotal", "weight", "dateEpochDay", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ScheduleEntry": {
+      "title": "ScheduleEntry",
+      "description": "A recurring weekly class session linked to a course.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "dayOfWeek": { "type": "integer" },
+        "startMinutes": { "type": "integer" },
+        "endMinutes": { "type": "integer" },
+        "room": { "type": "string" },
+        "subject": { "type": "string" },
+        "period": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "dayOfWeek", "startMinutes", "endMinutes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DirectoryPerson": {
+      "title": "DirectoryPerson",
+      "description": "Shared Staff or Student directory record visible to all signed-in accounts and editable only by Admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "roleType": { "type": "string", "enum": ["STAFF", "STUDENT"] },
+        "designationOrClass": { "type": "string" },
+        "identifier": { "type": "string" },
+        "subjectOrSection": { "type": "string" },
+        "contact": { "type": "string" },
+        "phone": { "type": "string" },
+        "mobile": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "admissionNumber": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "samagraId": { "type": "string" },
+        "apaarId": { "type": "string" },
+        "resultSummary": { "type": "string" },
+        "subjectResults": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "roleType", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SchoolEvent": {
+      "title": "SchoolEvent",
+      "description": "Shared school event, exam notice, meeting, or holiday visible to all signed-in accounts and editable only by Admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["EVENT", "EXAM", "HOLIDAY", "MEETING", "NOTICE"] },
+        "dateEpochDay": { "type": "integer" },
+        "timeMinutes": { "type": "integer" },
+        "location": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "dateEpochDay", "timeMinutes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ProxyNotice": {
+      "title": "ProxyNotice",
+      "description": "Shared substitute/proxy period assignment notice visible to all signed-in accounts and editable only by Admins.",
+      "type": "object",
+      "properties": {
+        "dateEpochDay": { "type": "integer" },
+        "periodRoman": { "type": "string", "enum": ["I", "II", "III", "IV", "V", "VI"] },
+        "absentTeacher": { "type": "string" },
+        "substituteTeacher": { "type": "string" },
+        "classSectionSubject": { "type": "string" },
+        "note": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateEpochDay", "periodRoman", "absentTeacher", "substituteTeacher", "classSectionSubject", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Personalized teacher profile keyed by trimmed lowercased User ID (e.g. tanveerulgani) storing display name and optional welcomeText subtitle.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "displayName": { "type": "string" },
+        "designation": { "type": "string" },
+        "panel": { "type": "string" },
+        "phone": { "type": "string" },
+        "mobile": { "type": "string" },
+        "subjectsTaught": { "type": "string" },
+        "welcomeText": { "type": "string" },
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "fcmTokens": { "type": "array" },
+        "fcmUpdatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "NotificationQueueItem": {
+      "title": "NotificationQueueItem",
+      "description": "Live notification alert record queued by Admin whenever a Notice Board item or test notification is sent.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "topic": { "type": "string" },
+        "type": { "type": "string", "enum": ["PROXY_NOTICE", "TEST", "ANNOUNCEMENT"] },
+        "noticeId": { "type": "string" },
+        "periodRoman": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "SENT", "FAILED"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "status", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Read-only user role document keyed by Firebase Auth UID (field: role = 'admin'); managed in Firebase Console."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin marker keyed by Firebase Auth UID; managed exclusively in Firebase Console."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Shared subjects readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/homeworks/{homeworkId}": {
+      "schema": { "$ref": "#/entities/Homework" },
+      "description": "Shared homework items readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/Grade" },
+      "description": "Shared grade entries readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/schedule_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ScheduleEntry" },
+      "description": "Shared class schedule entries readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/directory_people/{personId}": {
+      "schema": { "$ref": "#/entities/DirectoryPerson" },
+      "description": "Shared Staff & Student directory readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/school_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SchoolEvent" },
+      "description": "Shared school events readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/proxy_notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/ProxyNotice" },
+      "description": "Shared substitute/proxy period notices readable by all signed-in accounts and writable only by configured Admins."
+    },
+    "/teacher_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Per-teacher greeting profiles readable by doc ID for signed-in users, self-writable for fcmTokens only, and fully writable by Admins."
+    },
+    "/notification_queue/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationQueueItem" },
+      "description": "Live notification queue readable by signed-in staff for instant delivery and writable only by Admins."
+    }
+  }
+}
